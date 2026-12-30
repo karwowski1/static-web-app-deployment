@@ -1,0 +1,58 @@
+name: AKS pt2 - Terraform Apply
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "48-aks-pt2/**"
+      - ".github/workflows/aks-pt2-*.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-aks-pt2
+  cancel-in-progress: false
+
+env:
+  ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+  ARM_CLIENT_SECRET: ${{ secrets.ARM_CLIENT_SECRET }}
+  ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+  TF_IN_AUTOMATION: "true"
+
+defaults:
+  run:
+    working-directory: 48-aks-pt2/envs/prod
+
+jobs:
+  apply:
+    name: plan + apply
+    runs-on: ubuntu-latest
+    environment: aks-pt2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.9"
+          terraform_wrapper: false
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform plan
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Terraform apply
+        run: terraform apply -input=false tfplan
+
+      - name: Smoke test - cluster state
+        run: |
+          # Needs outputs named cluster_name and resource_group_name in envs/prod/outputs.tf
+          CLUSTER=$(terraform output -raw cluster_name)
+          RG=$(terraform output -raw resource_group_name)
+          az login --service-principal -u "$ARM_CLIENT_ID" -p "$ARM_CLIENT_SECRET" --tenant "$ARM_TENANT_ID" --output none
+          az aks show -g "$RG" -n "$CLUSTER" --query provisioningState -o tsv   # expect: Succeeded
