@@ -7,10 +7,6 @@ variable "dns_prefix" {
   type        = string
 }
 
-variable "storage_account_name" {
-  description = "The name of the storage account for the Terraform backend."
-  type        = string
-}
 
 variable "location" {
   description = "The Azure region where the resources will be deployed."
@@ -40,10 +36,5 @@ variable "default_node_pool_node_count" {
 
 variable "aks_cluster_name" {
   description = "The name of the AKS cluster."
-  type        = string
-}
-
-variable "storage_account_name" {
-  description = "The name of the storage account for the Terraform backend."
   type        = string
 }
