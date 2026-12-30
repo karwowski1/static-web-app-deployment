@@ -1,0 +1,29 @@
+# --- Terraform ---
+# Local provider/module cache (huge binaries, recreated by "terraform init")
+**/.terraform/*
+
+# State files: they live in the remote backend, never in Git (can contain secrets)
+*.tfstate
+*.tfstate.*
+
+# Saved plans and their readable copies (can contain sensitive values)
+tfplan
+*.tfplan
+plan.txt
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Local override files (personal, not shared)
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# CLI config files
+.terraformrc
+terraform.rc
+
+# NOTE: .terraform.lock.hcl and terraform.tfvars are NOT ignored on purpose.
+# The lock file pins provider versions for everyone; tfvars holds non-sensitive values.

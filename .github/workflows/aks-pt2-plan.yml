@@ -1,0 +1,61 @@
+name: AKS pt2 - Terraform Plan
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "48-aks-pt2/**"
+      - ".github/workflows/aks-pt2-*.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-aks-pt2
+  cancel-in-progress: false
+
+env:
+  ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+  ARM_CLIENT_SECRET: ${{ secrets.ARM_CLIENT_SECRET }}
+  ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+  TF_IN_AUTOMATION: "true"
+
+defaults:
+  run:
+    working-directory: 48-aks-pt2/envs/prod
+
+jobs:
+  plan:
+    name: fmt / validate / plan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.9"
+          terraform_wrapper: false
+
+      - name: Terraform fmt
+        run: terraform fmt -check -recursive ../..
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform validate
+        run: terraform validate
+
+      - name: Terraform plan
+        run: |
+          terraform plan -input=false -out=tfplan   # saved plan (binary)
+          terraform show -no-color tfplan > plan.txt # readable copy for reviewers
+
+      - name: Upload plan as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aks-pt2-plan
+          path: 48-aks-pt2/envs/prod/plan.txt
+          retention-days: 7
